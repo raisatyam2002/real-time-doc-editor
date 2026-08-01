@@ -3,7 +3,6 @@ import { stompClient } from "../lib/sokcetClient";
 export const connectSocket = (onConnect: () => void) => {
   stompClient.onConnect = () => {
     console.log("Connected!");
-
     onConnect();
   };
 
@@ -17,13 +16,18 @@ export const subscribeToDocument = (
   stompClient.subscribe(`/topic/document/${docId}`, callback);
 };
 
-export const sendDocumentUpdate = (documentId: string, content: any) => {
+export const sendDocumentUpdate = (
+  documentId: string,
+  content: any,
+  clientId: string,
+) => {
   stompClient.publish({
     destination: "/app/document",
 
     body: JSON.stringify({
       documentId,
       content,
+      clientId,
     }),
   });
 };

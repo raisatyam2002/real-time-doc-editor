@@ -12,4 +12,6 @@ public class SocketDocumentMessage {
     private UUID documentId;
 
     private JsonNode content;
+    
+    private String clientId;
 }

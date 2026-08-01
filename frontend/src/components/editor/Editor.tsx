@@ -22,6 +22,7 @@ export default function Editor() {
 
   const editorRef = useRef<HTMLDivElement | null>(null);
   const quillRef = useRef<Quill | null>(null);
+  const clientIdRef = useRef(crypto.randomUUID());
   useEffect(() => {
     const initializeEditor = async () => {
       if (!editorRef.current || !docId) return;
@@ -46,7 +47,11 @@ export default function Editor() {
         subscribeToDocument(docId, (message) => {
           const data = JSON.parse(message.body);
 
-          quill.setContents(data.content);
+          if (data.clientId === clientIdRef.current) {
+            return;
+          }
+
+          quill.updateContents(data.content);
         });
       });
     };
@@ -63,21 +68,18 @@ export default function Editor() {
 
     const quill = quillRef.current;
 
-    const handler = debounce(() => {
-      const delta = quill.getContents();
+    const saveHandler = debounce(() => {
+      const fullDocument = quill.getContents();
 
-      // Save document via REST API
-      saveDocument(docId, delta);
-
-      // Send realtime socket update
-      sendDocumentUpdate(docId, delta);
+      saveDocument(docId, fullDocument);
     }, 300);
 
-    const textChangeHandler = (_delta: any, _oldDelta: any, source: string) => {
-      // Prevent infinite socket loops
+    const textChangeHandler = (delta: any, _oldDelta: any, source: string) => {
       if (source !== "user") return;
 
-      handler();
+      sendDocumentUpdate(docId, delta, clientIdRef.current);
+
+      saveHandler();
     };
 
     quill.on("text-change", textChangeHandler);
